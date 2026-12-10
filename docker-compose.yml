@@ -1,0 +1,30 @@
+# Local development only. These default credentials are not for production.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-publish}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-publish}
+      POSTGRES_DB: ${POSTGRES_DB:-publish}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-publish}:${POSTGRES_PASSWORD:-publish}@db:5432/${POSTGRES_DB:-publish}
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
