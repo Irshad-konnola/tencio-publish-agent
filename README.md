@@ -2,7 +2,7 @@
 
 Drafts an Instagram caption from facts you give it, waits for your approval, then publishes at a chosen time.
 
-Status: just started. A health endpoint and a PostgreSQL container exist so far.
+Status: just started. A health endpoint, a PostgreSQL container and the `briefs` and `revisions` tables exist so far.
 
 ## Run with Docker Compose
 
@@ -28,8 +28,20 @@ uvicorn app.main:app --reload
 
 Open http://127.0.0.1:8000/docs for the API docs page.
 
-## Test it
+## Database
+
+Settings are read from environment variables or `.env` (copy `.env.example`). Compose applies migrations when the API starts. Without Docker for the API:
 
 ```powershell
+docker compose up -d db
+alembic upgrade head
+```
+
+## Test it
+
+The database tests use a separate `publish_test` database and are skipped if PostgreSQL is not running.
+
+```powershell
+docker compose up -d db
 pytest
 ```

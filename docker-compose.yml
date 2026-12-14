@@ -19,7 +19,7 @@ services:
   api:
     build: .
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-publish}:${POSTGRES_PASSWORD:-publish}@db:5432/${POSTGRES_DB:-publish}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-publish}:${POSTGRES_PASSWORD:-publish}@db:5432/${POSTGRES_DB:-publish}
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:
