@@ -36,3 +36,9 @@ class RevisionOut(BaseModel):
     number: int
     caption: str
     created_at: datetime
+    approved_at: datetime | None
+
+
+class BriefStatus(BriefOut):
+    # The number of the latest revision if it is approved, otherwise null.
+    approved_revision: int | None

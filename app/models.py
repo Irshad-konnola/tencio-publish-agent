@@ -39,3 +39,21 @@ class Revision(Base):
     )
 
     brief: Mapped[Brief] = relationship(back_populates="revisions")
+    approval: Mapped["Approval | None"] = relationship()
+
+    @property
+    def approved_at(self) -> datetime | None:
+        return self.approval.approved_at if self.approval else None
+
+
+class Approval(Base):
+    """A person's OK for one exact revision. Kept apart, because revisions never change."""
+
+    __tablename__ = "approvals"
+
+    revision_id: Mapped[int] = mapped_column(
+        ForeignKey("revisions.id"), primary_key=True, autoincrement=False
+    )
+    approved_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

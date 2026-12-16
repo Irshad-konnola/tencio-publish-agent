@@ -2,7 +2,7 @@
 
 Drafts an Instagram caption from facts you give it, waits for your approval, then publishes at a chosen time.
 
-Status: just started. You can save a brief and add caption revisions. AI captions, approval and publishing are not built yet.
+Status: just started. You can save a brief and add caption revisions. You can approve a revision. AI captions, scheduling and publishing are not built yet.
 
 ## Run with Docker Compose
 
@@ -44,6 +44,13 @@ Open http://127.0.0.1:8001/docs, choose `POST /briefs` and send:
 - `GET /briefs/{id}/revisions` lists them in order.
 
 A stored revision never changes: there is no endpoint to edit it, and a database trigger blocks `UPDATE` and `DELETE`. An edit is a new revision.
+
+## Approval
+
+- `POST /briefs/{id}/revisions/{number}/approve` approves one exact revision. Only the latest can be approved (otherwise `409`).
+- `GET /briefs/{id}` shows `approved_revision`. A new edit makes it `null` again until you approve.
+
+There is no login yet, so anyone who can reach the API can approve.
 
 ## Database
 
