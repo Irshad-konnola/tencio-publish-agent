@@ -2,7 +2,7 @@
 
 Drafts an Instagram caption from facts you give it, waits for your approval, then publishes at a chosen time.
 
-Status: just started. A health endpoint, a PostgreSQL container and the `briefs` and `revisions` tables exist so far.
+Status: just started. You can save a brief (`POST /briefs`). Captions, approval and publishing are not built yet.
 
 ## Run with Docker Compose
 
@@ -27,6 +27,16 @@ uvicorn app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000/docs for the API docs page.
+
+## Save a brief
+
+Open http://127.0.0.1:8001/docs, choose `POST /briefs` and send:
+
+```json
+{ "facts": "Gym opens Monday. First week is free." }
+```
+
+`facts` must be 10 to 2000 characters, not counting spaces at either end.
 
 ## Database
 
