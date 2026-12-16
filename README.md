@@ -2,7 +2,7 @@
 
 Drafts an Instagram caption from facts you give it, waits for your approval, then publishes at a chosen time.
 
-Status: just started. You can save a brief (`POST /briefs`). Captions, approval and publishing are not built yet.
+Status: just started. You can save a brief and add caption revisions. AI captions, approval and publishing are not built yet.
 
 ## Run with Docker Compose
 
@@ -37,6 +37,13 @@ Open http://127.0.0.1:8001/docs, choose `POST /briefs` and send:
 ```
 
 `facts` must be 10 to 2000 characters, not counting spaces at either end.
+
+## Revisions
+
+- `POST /briefs/{id}/revisions` adds the next numbered caption (1 to 2200 characters).
+- `GET /briefs/{id}/revisions` lists them in order.
+
+A stored revision never changes: there is no endpoint to edit it, and a database trigger blocks `UPDATE` and `DELETE`. An edit is a new revision.
 
 ## Database
 

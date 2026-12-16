@@ -18,3 +18,21 @@ class BriefOut(BaseModel):
     id: int
     facts: str
     created_at: datetime
+
+
+# 2200 characters is Instagram's caption limit.
+Caption = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2200)]
+
+
+class RevisionCreate(BaseModel):
+    caption: Caption
+
+
+class RevisionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    brief_id: int
+    number: int
+    caption: str
+    created_at: datetime
