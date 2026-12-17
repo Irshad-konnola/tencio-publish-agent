@@ -21,6 +21,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-publish}:${POSTGRES_PASSWORD:-publish}@db:5432/${POSTGRES_DB:-publish}
       API_KEY: ${API_KEY:?Copy .env.example to .env and set API_KEY}
+      CAPTION_PROVIDER: ${CAPTION_PROVIDER:-fake}
+      CAPTION_MODEL: ${CAPTION_MODEL:-claude-haiku-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:

@@ -2,7 +2,7 @@
 
 Drafts an Instagram caption from facts you give it, waits for your approval, then publishes at a chosen time.
 
-**Status:** work in progress. You can save a brief, add caption revisions and approve one. Captions come from a fake model for now; a real AI model, scheduling and publishing are not built yet.
+**Status:** work in progress. You can save a brief, add caption revisions and approve one. Captions come from a fake model by default, or a real model if you set a key. Scheduling and publishing are not built yet.
 
 ## Set up from a fresh clone
 
@@ -77,6 +77,17 @@ uvicorn app.main:app --reload
 
 The docs page is then at http://127.0.0.1:8000/docs.
 
+## Captions: fake or real model
+
+By default `POST /briefs/{id}/draft` uses a fake model that needs nothing. To use a real model, set these in `.env` and restart the API:
+
+```
+CAPTION_PROVIDER=anthropic
+ANTHROPIC_API_KEY=<your key>
+```
+
+The model must reply through a tool with a JSON shape, and the app validates it before saving. If the model fails or returns something invalid, the API answers `502` and saves nothing. With `anthropic` selected but no key, it answers `503`. Each real draft costs a small amount on your Anthropic account.
+
 ## Settings
 
 Read from environment variables, then `.env`. See `.env.example`.
@@ -85,5 +96,8 @@ Read from environment variables, then `.env`. See `.env.example`.
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL address used when you run the API on your machine |
 | `API_KEY` | The key callers must send. No default |
+| `CAPTION_PROVIDER` | `fake` (default) or `anthropic` |
+| `CAPTION_MODEL` | Model name used when the provider is `anthropic` |
+| `ANTHROPIC_API_KEY` | Needed only for `anthropic` |
 
 The database password in `docker-compose.yml` is for local development only.
