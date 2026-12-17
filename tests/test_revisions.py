@@ -1,23 +1,14 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db import get_session
-from app.main import app, create_revision
+from app.main import create_revision
 from app.models import Brief
 from app.schemas import RevisionCreate
 from tests.conftest import TEST_URL
-
-
-@pytest.fixture
-def client(session):
-    app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 def new_brief(client) -> int:

@@ -2,12 +2,18 @@
 
 import os
 
+os.environ["API_KEY"] = "test-key"  # before the app reads its settings
+
 import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import OperationalError
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+
+from app.db import get_session
+from app.main import app
 
 TEST_URL = os.getenv(
     "TEST_DATABASE_URL",
@@ -53,3 +59,17 @@ def session(alembic_config):
             yield session
         transaction.rollback()
     engine.dispose()
+
+
+@pytest.fixture
+def anonymous_client(session):
+    """Talks to the API with the test database but sends no API key."""
+    app.dependency_overrides[get_session] = lambda: session
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(anonymous_client):
+    anonymous_client.headers["X-API-Key"] = "test-key"
+    return anonymous_client

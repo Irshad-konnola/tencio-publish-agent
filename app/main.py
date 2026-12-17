@@ -1,12 +1,15 @@
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
 from app.models import Approval, Brief, Revision
+from app.security import require_api_key
 from app.schemas import BriefCreate, BriefOut, BriefStatus, RevisionCreate, RevisionOut
 
 app = FastAPI(title="Tencio Publish Agent", version="0.0.1")
+# Everything on this router needs the API key. Only /health is open.
+router = APIRouter(dependencies=[Depends(require_api_key)])
 
 
 @app.get("/health")
@@ -14,7 +17,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/briefs", status_code=201, response_model=BriefOut)
+@router.post("/briefs", status_code=201, response_model=BriefOut)
 def create_brief(data: BriefCreate, session: Session = Depends(get_session)) -> Brief:
     brief = Brief(facts=data.facts)
     session.add(brief)
@@ -31,7 +34,7 @@ def lock_brief(session: Session, brief_id: int) -> Brief:
     return brief
 
 
-@app.get("/briefs/{brief_id}", response_model=BriefStatus)
+@router.get("/briefs/{brief_id}", response_model=BriefStatus)
 def get_brief(brief_id: int, session: Session = Depends(get_session)) -> BriefStatus:
     brief = session.get(Brief, brief_id)
     if brief is None:
@@ -45,7 +48,7 @@ def get_brief(brief_id: int, session: Session = Depends(get_session)) -> BriefSt
     )
 
 
-@app.post("/briefs/{brief_id}/revisions", status_code=201, response_model=RevisionOut)
+@router.post("/briefs/{brief_id}/revisions", status_code=201, response_model=RevisionOut)
 def create_revision(
     brief_id: int, data: RevisionCreate, session: Session = Depends(get_session)
 ) -> Revision:
@@ -58,7 +61,7 @@ def create_revision(
     return revision
 
 
-@app.get("/briefs/{brief_id}/revisions", response_model=list[RevisionOut])
+@router.get("/briefs/{brief_id}/revisions", response_model=list[RevisionOut])
 def list_revisions(brief_id: int, session: Session = Depends(get_session)) -> list[Revision]:
     brief = session.get(Brief, brief_id)
     if brief is None:
@@ -66,7 +69,7 @@ def list_revisions(brief_id: int, session: Session = Depends(get_session)) -> li
     return brief.revisions
 
 
-@app.post("/briefs/{brief_id}/revisions/{number}/approve", response_model=RevisionOut)
+@router.post("/briefs/{brief_id}/revisions/{number}/approve", response_model=RevisionOut)
 def approve_revision(
     brief_id: int, number: int, session: Session = Depends(get_session)
 ) -> Revision:
@@ -82,3 +85,6 @@ def approve_revision(
         session.commit()
         session.refresh(revision)
     return revision
+
+
+app.include_router(router)

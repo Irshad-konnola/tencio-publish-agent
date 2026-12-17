@@ -1,15 +1,4 @@
 import pytest
-from fastapi.testclient import TestClient
-
-from app.db import get_session
-from app.main import app
-
-
-@pytest.fixture
-def client(session):
-    app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 @pytest.fixture

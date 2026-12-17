@@ -2,70 +2,87 @@
 
 Drafts an Instagram caption from facts you give it, waits for your approval, then publishes at a chosen time.
 
-Status: just started. You can save a brief and add caption revisions. You can approve a revision. AI captions, scheduling and publishing are not built yet.
+**Status:** work in progress. You can save a brief, add caption revisions and approve one. AI captions, scheduling and publishing are not built yet.
 
-## Run with Docker Compose
+## Set up from a fresh clone
 
-Starts the API and PostgreSQL 17. Needs Docker Desktop running.
+You need Git, Docker Desktop (running) and Python 3.12 or newer.
+
+```powershell
+git clone https://github.com/Irshad-konnola/tencio-publish-agent.git
+cd tencio-publish-agent
+copy .env.example .env
+```
+
+Open `.env` and replace `change-me` with a long random key. You can make one with:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Start the API and PostgreSQL 17 (migrations run automatically):
 
 ```powershell
 docker compose up -d --build
 ```
 
-- API: http://127.0.0.1:8001/health and http://127.0.0.1:8001/docs
-- PostgreSQL: `127.0.0.1:5433`, user, password and database `publish` (local development only)
+Check it: http://127.0.0.1:8001/health should show `{"status":"ok"}`.
 
 Stop it with `docker compose down`. Add `-v` to also delete the database data.
 
-## Run without Docker
+## Use the API
+
+Open http://127.0.0.1:8001/docs, click **Authorize** and paste your `API_KEY`. Every endpoint except `/health` needs it, sent as an `X-API-Key` header. Without it you get `401`. If the server has no key set, it answers `503`.
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /briefs` | Save the facts for a post (10 to 2000 characters) |
+| `GET /briefs/{id}` | Show the brief and `approved_revision` |
+| `POST /briefs/{id}/revisions` | Add the next numbered caption (1 to 2200 characters) |
+| `GET /briefs/{id}/revisions` | List the captions in order |
+| `POST /briefs/{id}/revisions/{number}/approve` | Approve one exact revision |
+
+Rules:
+
+- A stored revision never changes. There is no edit endpoint, and a database trigger blocks `UPDATE` and `DELETE`. An edit is a new revision.
+- Only the latest revision can be approved (otherwise `409`). A new edit means the brief has no approved revision until you approve again.
+
+Example from PowerShell:
+
+```powershell
+$headers = @{ "X-API-Key" = "<your key>"; "Content-Type" = "application/json" }
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/briefs -Headers $headers -Body '{"facts": "Gym opens Monday. First week is free."}'
+```
+
+## Run the tests
+
+The database tests use a separate `publish_test` database. They are skipped if PostgreSQL is not running.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
 pip install -e ".[dev]"
-uvicorn app.main:app --reload
+docker compose up -d db
+pytest
 ```
 
-Open http://127.0.0.1:8000/docs for the API docs page.
-
-## Save a brief
-
-Open http://127.0.0.1:8001/docs, choose `POST /briefs` and send:
-
-```json
-{ "facts": "Gym opens Monday. First week is free." }
-```
-
-`facts` must be 10 to 2000 characters, not counting spaces at either end.
-
-## Revisions
-
-- `POST /briefs/{id}/revisions` adds the next numbered caption (1 to 2200 characters).
-- `GET /briefs/{id}/revisions` lists them in order.
-
-A stored revision never changes: there is no endpoint to edit it, and a database trigger blocks `UPDATE` and `DELETE`. An edit is a new revision.
-
-## Approval
-
-- `POST /briefs/{id}/revisions/{number}/approve` approves one exact revision. Only the latest can be approved (otherwise `409`).
-- `GET /briefs/{id}` shows `approved_revision`. A new edit makes it `null` again until you approve.
-
-There is no login yet, so anyone who can reach the API can approve.
-
-## Database
-
-Settings are read from environment variables or `.env` (copy `.env.example`). Compose applies migrations when the API starts. Without Docker for the API:
+## Run the API without Docker
 
 ```powershell
 docker compose up -d db
 alembic upgrade head
+uvicorn app.main:app --reload
 ```
 
-## Test it
+The docs page is then at http://127.0.0.1:8000/docs.
 
-The database tests use a separate `publish_test` database and are skipped if PostgreSQL is not running.
+## Settings
 
-```powershell
-docker compose up -d db
-pytest
-```
+Read from environment variables, then `.env`. See `.env.example`.
+
+| Name | Meaning |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL address used when you run the API on your machine |
+| `API_KEY` | The key callers must send. No default |
+
+The database password in `docker-compose.yml` is for local development only.
