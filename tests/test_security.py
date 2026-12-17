@@ -8,6 +8,7 @@ PROTECTED = [
     ("GET", "/briefs/1", None),
     ("POST", "/briefs/1/revisions", {"caption": "x"}),
     ("GET", "/briefs/1/revisions", None),
+    ("POST", "/briefs/1/draft", None),
     ("POST", "/briefs/1/revisions/1/approve", None),
 ]
 

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.captions import CaptionGenerationError, CaptionGenerator, get_generator
 from app.db import get_session
 from app.models import Approval, Brief, Revision
 from app.security import require_api_key
@@ -48,17 +49,41 @@ def get_brief(brief_id: int, session: Session = Depends(get_session)) -> BriefSt
     )
 
 
-@router.post("/briefs/{brief_id}/revisions", status_code=201, response_model=RevisionOut)
-def create_revision(
-    brief_id: int, data: RevisionCreate, session: Session = Depends(get_session)
-) -> Revision:
+def add_revision(session: Session, brief_id: int, caption: str) -> Revision:
     lock_brief(session, brief_id)
     last = session.scalar(select(func.max(Revision.number)).where(Revision.brief_id == brief_id))
-    revision = Revision(brief_id=brief_id, number=(last or 0) + 1, caption=data.caption)
+    revision = Revision(brief_id=brief_id, number=(last or 0) + 1, caption=caption)
     session.add(revision)
     session.commit()
     session.refresh(revision)
     return revision
+
+
+@router.post("/briefs/{brief_id}/revisions", status_code=201, response_model=RevisionOut)
+def create_revision(
+    brief_id: int, data: RevisionCreate, session: Session = Depends(get_session)
+) -> Revision:
+    return add_revision(session, brief_id, data.caption)
+
+
+@router.post("/briefs/{brief_id}/draft", status_code=201, response_model=RevisionOut)
+def draft_revision(
+    brief_id: int,
+    session: Session = Depends(get_session),
+    generator: CaptionGenerator = Depends(get_generator),
+) -> Revision:
+    """Ask the model for a caption and save it as the next revision, not approved."""
+    brief = session.get(Brief, brief_id)
+    if brief is None:
+        raise HTTPException(status_code=404, detail="Brief not found")
+
+    # The model call is slow, so it runs before we lock anything.
+    try:
+        draft = generator.generate(brief.facts)
+    except CaptionGenerationError:
+        raise HTTPException(status_code=502, detail="The caption model failed. Try again.")
+
+    return add_revision(session, brief_id, draft.caption)
 
 
 @router.get("/briefs/{brief_id}/revisions", response_model=list[RevisionOut])
